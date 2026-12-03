@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Globe, Layers, Loader2, Map as MapIcon, MapPin, X } from 'lucide-react';
+import { Check, Layers, Loader2, Map as MapIcon, MapPin, Plus, X } from 'lucide-react';
 import { AddPostModal } from './components/AddPostModal';
 import { AddVillageModal } from './components/AddVillageModal';
 import { CameraTarget, LaosMap, MapStyleMode } from './components/LaosMap';
@@ -64,7 +64,7 @@ export const App: React.FC = () => {
       setSelectedProvinceId(village.provinceId);
       setSelectedDistrictId(village.districtId);
       setSelectedVillageId(village.id);
-      flyTo(village.coordinates, village.approxGeo ? 12.6 : 14.5, 28, 1700);
+      flyTo(village.coordinates, village.approxGeo ? 12.6 : 14.5, 24, 1600);
 
       const url = new URL(window.location.href);
       url.searchParams.set('village', village.id);
@@ -73,7 +73,6 @@ export const App: React.FC = () => {
     [flyTo]
   );
 
-  // Load full 8,509-village Laos dataset on startup
   useEffect(() => {
     let cancelled = false;
     fetchLaosDataset()
@@ -118,7 +117,7 @@ export const App: React.FC = () => {
     }
     const prov = provinces.find((p) => p.id === provinceId);
     if (prov) {
-      flyTo(prov.center, prov.zoom, 0, 1250);
+      flyTo(prov.center, prov.zoom, 0, 1200);
     }
   };
 
@@ -133,7 +132,7 @@ export const App: React.FC = () => {
     }
     const dist = districts.find((d) => d.id === districtId);
     if (dist) {
-      flyTo(dist.center, dist.zoom, 10, 1200);
+      flyTo(dist.center, dist.zoom, 0, 1150);
     }
   };
 
@@ -144,7 +143,7 @@ export const App: React.FC = () => {
     const url = new URL(window.location.href);
     url.searchParams.delete('village');
     window.history.replaceState({}, '', url.toString());
-    flyTo(LAOS_CENTER, LAOS_DEFAULT_ZOOM, 0, 1300);
+    flyTo(LAOS_CENTER, LAOS_DEFAULT_ZOOM, 0, 1200);
   };
 
   const handleAddPost = (
@@ -160,7 +159,6 @@ export const App: React.FC = () => {
       createdAt: today,
     };
 
-    // Save compactly to overlay localStorage
     const overlay = loadUserOverlay();
     overlay.postsByVillage[villageId] = [
       createdPost,
@@ -175,10 +173,10 @@ export const App: React.FC = () => {
     );
     showToastMessage(
       language === 'lo'
-        ? 'ບັນທຶກຂໍ້ມູນບ້ານແລ້ວ!'
+        ? 'ບັນທຶກຂໍ້ມູນແລ້ວ'
         : language === 'ja'
-          ? '村の情報を投稿しました！'
-          : 'Story published!'
+          ? '村の記録を保存しました'
+          : 'Entry saved'
     );
   };
 
@@ -187,7 +185,6 @@ export const App: React.FC = () => {
     const isNowLiked = !overlay.likedPostIds[postId];
     overlay.likedPostIds[postId] = isNowLiked;
 
-    // Also update user-created post inside overlay if present
     if (overlay.postsByVillage[villageId]) {
       overlay.postsByVillage[villageId] = overlay.postsByVillage[villageId].map((p) => {
         if (p.id !== postId) return p;
@@ -252,10 +249,10 @@ export const App: React.FC = () => {
     handleSelectVillage(newVillage);
     showToastMessage(
       language === 'lo'
-        ? `ເພີ່ມ ${newVillage.name.lo} ໃສ່ແຜນທີ່ແລ້ວ!`
+        ? `ເພີ່ມ ${newVillage.name.lo} ໃສ່ແຜນທີ່ແລ້ວ`
         : language === 'ja'
-          ? `「${newVillage.name.ja}」を地図に登録しました！`
-          : `Added ${newVillage.name.en} to the map!`
+          ? `「${newVillage.name.ja}」を地図に登録しました`
+          : `Added ${newVillage.name.en} to the map`
     );
   };
 
@@ -281,85 +278,71 @@ export const App: React.FC = () => {
   );
 
   return (
-    <div className="relative h-dvh w-screen overflow-hidden bg-[#dce9e0]">
-      {/* Full-bleed Laos Clustered WebGL Map */}
-      <LaosMap
-        villages={villages}
-        selectedVillageId={selectedVillageId}
-        language={language}
-        mapStyle={mapStyle}
-        cameraTarget={cameraTarget}
-        pickMode={pickMode}
-        pickedCoords={pickedCoords}
-        onSelectVillage={handleSelectVillage}
-        onPickCoords={handlePickCoords}
-      />
+    <div lang={language} className="flex h-dvh w-screen flex-col overflow-hidden bg-[#f7f7f5] text-[#18181b]">
+      {/* Solid Editorial Top Bar (No blur, 1px hairline border) */}
+      <header className="z-30 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-[#e4e4e0] bg-white px-4">
+        <div className="flex min-w-0 items-center gap-4">
+          <button
+            type="button"
+            onClick={handleResetView}
+            className="flex items-center gap-2 text-left transition hover:opacity-80"
+          >
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#165B3A] text-white">
+              <MapPin className="h-4 w-4" strokeWidth={1.75} />
+            </span>
+            <span className="flex items-baseline gap-2">
+              <span className="text-base font-semibold text-[#18181b]">Ban Dai?</span>
+              <span className="text-sm font-medium text-[#165B3A]">ບ້ານໃດ?</span>
+            </span>
+          </button>
 
-      {/* Loading Indicator while fetching 8,509 villages */}
-      {loading && (
-        <div className="fixed left-1/2 top-1/2 z-40 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2.5 rounded-2xl border border-[#14532d]/15 bg-[#faf8f3]/96 px-5 py-3 text-sm font-bold text-[#14532d] shadow-2xl backdrop-blur-md">
-          <Loader2 className="h-4 w-4 animate-spin text-[#d9822b]" />
-          <span>{t.loadingDataset}</span>
-        </div>
-      )}
-
-      {/* Top Floating Header */}
-      <header className="pointer-events-none fixed left-0 right-0 top-0 z-20 flex items-center justify-between gap-2 p-3 sm:p-4">
-        {/* Brand Badge */}
-        <button
-          type="button"
-          onClick={handleResetView}
-          className="pointer-events-auto flex items-center gap-2.5 rounded-2xl border border-[#14532d]/15 bg-[#faf8f3]/94 px-3.5 py-2 text-left shadow-xl backdrop-blur-xl transition hover:bg-white"
-        >
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#14532d] to-[#1e7b4d] text-[#fde68a] shadow-inner">
-            <MapPin className="h-5 w-5" />
-          </div>
-          <div>
-            <div className="flex items-baseline gap-1.5">
-              <span className="text-base font-extrabold tracking-tight text-[#14532d]">
-                Ban Dai?
+          {!loading && (
+            <div className="hidden items-center gap-2 border-l border-[#e4e4e0] pl-4 text-xs text-[#52525b] tabular-nums md:flex">
+              <span>{t.appSubtitle}</span>
+              <span className="text-[#d4d4d0]">/</span>
+              <span>
+                {provinces.length} {t.provincesUnit} · {districts.length} {t.districtsUnit} ·{' '}
+                <strong className="font-semibold text-[#18181b]">
+                  {villages.length.toLocaleString()}
+                </strong>{' '}
+                {t.villagesUnit}
               </span>
-              <span className="text-sm font-bold text-[#c26d18]">ບ້ານໃດ?</span>
             </div>
-            <p className="hidden text-[11px] font-medium text-[#526055] sm:block">
-              {t.appSubtitle}
-            </p>
-          </div>
-        </button>
+          )}
+        </div>
 
-        {/* Right Controls: Map Style + Language Switcher */}
-        <div className="pointer-events-auto flex items-center gap-2">
-          {/* Street / Satellite switch */}
-          <div className="flex items-center rounded-xl border border-[#14532d]/15 bg-[#faf8f3]/94 p-1 shadow-xl backdrop-blur-xl">
+        {/* Right Utility Controls */}
+        <div className="flex shrink-0 items-center gap-2">
+          {/* Map Style Segmented Control */}
+          <div className="flex items-center rounded-md border border-[#e4e4e0] bg-[#f7f7f5] p-1">
             <button
               type="button"
               onClick={() => setMapStyle('street')}
-              className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+              className={`flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition ${
                 mapStyle === 'street'
-                  ? 'bg-[#14532d] text-white shadow-xs'
-                  : 'text-[#425247] hover:bg-black/5'
+                  ? 'bg-white text-[#18181b] shadow-xs'
+                  : 'text-[#52525b] hover:text-[#18181b]'
               }`}
             >
-              <MapIcon className="h-3.5 w-3.5" />
+              <MapIcon className="h-3.5 w-3.5" strokeWidth={1.5} />
               <span className="hidden sm:inline">{t.mapStyleStreet}</span>
             </button>
             <button
               type="button"
               onClick={() => setMapStyle('satellite')}
-              className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${
+              className={`flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition ${
                 mapStyle === 'satellite'
-                  ? 'bg-[#14532d] text-white shadow-xs'
-                  : 'text-[#425247] hover:bg-black/5'
+                  ? 'bg-white text-[#18181b] shadow-xs'
+                  : 'text-[#52525b] hover:text-[#18181b]'
               }`}
             >
-              <Layers className="h-3.5 w-3.5" />
+              <Layers className="h-3.5 w-3.5" strokeWidth={1.5} />
               <span className="hidden sm:inline">{t.mapStyleSatellite}</span>
             </button>
           </div>
 
-          {/* Language Selector */}
-          <div className="flex items-center rounded-xl border border-[#14532d]/15 bg-[#faf8f3]/94 p-1 shadow-xl backdrop-blur-xl">
-            <Globe className="mx-1.5 hidden h-3.5 w-3.5 text-[#14532d]/65 sm:block" />
+          {/* Language Segmented Control */}
+          <div className="flex items-center rounded-md border border-[#e4e4e0] bg-[#f7f7f5] p-1">
             {(
               [
                 { code: 'lo', label: 'ລາວ' },
@@ -371,93 +354,133 @@ export const App: React.FC = () => {
                 key={item.code}
                 type="button"
                 onClick={() => setLanguage(item.code)}
-                className={`rounded-lg px-2 py-1.5 text-xs font-bold transition ${
+                className={`rounded px-2 py-1 text-xs font-medium transition ${
                   language === item.code
-                    ? 'bg-[#d9822b] text-white shadow-xs'
-                    : 'text-[#425247] hover:bg-black/5'
+                    ? 'bg-[#165B3A] text-white'
+                    : 'text-[#52525b] hover:text-[#18181b]'
                 }`}
               >
                 {item.label}
               </button>
             ))}
           </div>
+
+          {/* Register Missing Village Action */}
+          <button
+            type="button"
+            onClick={handleStartAddVillage}
+            className="hidden items-center gap-1 rounded-md border border-[#e4e4e0] bg-white px-3 py-1.5 text-xs font-medium text-[#18181b] transition hover:border-[#165B3A] hover:text-[#165B3A] lg:flex"
+          >
+            <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
+            <span>{t.addVillageButton}</span>
+          </button>
         </div>
       </header>
 
-      {/* Pick Location Banner when adding a new village */}
-      {pickMode && !showAddVillageForm && (
-        <div className="fixed left-1/2 top-20 z-30 flex w-[92%] max-w-md -translate-x-1/2 flex-col items-center gap-2 rounded-2xl border-2 border-[#ea580c] bg-[#fff7ed]/96 px-4 py-3 text-center shadow-2xl backdrop-blur-md">
-          <div className="flex items-center gap-2 text-xs font-extrabold text-[#9a3412]">
-            <MapPin className="h-4 w-4 animate-bounce text-[#ea580c]" />
-            <span>
-              {pickedCoords
-                ? `${pickedCoords[1].toFixed(4)}°N, ${pickedCoords[0].toFixed(4)}°E`
-                : t.clickMapToPick}
-            </span>
+      {/* Map Workspace */}
+      <div className="relative flex-1 overflow-hidden">
+        <LaosMap
+          villages={villages}
+          selectedVillageId={selectedVillageId}
+          language={language}
+          mapStyle={mapStyle}
+          cameraTarget={cameraTarget}
+          pickMode={pickMode}
+          pickedCoords={pickedCoords}
+          onSelectVillage={handleSelectVillage}
+          onPickCoords={handlePickCoords}
+        />
+
+        {/* Loading Notice */}
+        {loading && (
+          <div className="fixed left-1/2 top-1/2 z-40 flex -translate-x-1/2 -translate-y-1/2 items-center gap-3 rounded-lg border border-[#e4e4e0] bg-white px-4 py-3 text-sm font-medium text-[#18181b] shadow-md">
+            <Loader2 className="h-4 w-4 animate-spin text-[#165B3A]" strokeWidth={1.75} />
+            <span>{t.loadingDataset}</span>
           </div>
-          <div className="flex items-center gap-2">
-            {pickedCoords && (
+        )}
+
+        {/* Pick Location Bar when registering a new village */}
+        {pickMode && !showAddVillageForm && (
+          <div className="absolute left-1/2 top-4 z-30 flex w-[92%] max-w-md -translate-x-1/2 flex-col items-center gap-3 rounded-lg border border-[#165B3A] bg-white px-4 py-3 text-center shadow-md">
+            <div className="flex items-center gap-2 text-xs font-medium text-[#18181b] tabular-nums">
+              <MapPin className="h-4 w-4 text-[#165B3A]" strokeWidth={1.75} />
+              <span>
+                {pickedCoords
+                  ? `${pickedCoords[1].toFixed(4)}°N, ${pickedCoords[0].toFixed(4)}°E`
+                  : t.clickMapToPick}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              {pickedCoords && (
+                <button
+                  type="button"
+                  onClick={() => setShowAddVillageForm(true)}
+                  className="flex items-center gap-1 rounded-md bg-[#165B3A] px-3 py-1.5 text-xs font-medium text-white transition hover:bg-[#11472D]"
+                >
+                  <Check className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  <span>{t.confirmPinLocation}</span>
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => setShowAddVillageForm(true)}
-                className="flex items-center gap-1 rounded-xl bg-[#ea580c] px-4 py-1.5 text-xs font-bold text-white shadow-md hover:bg-[#c2410c]"
+                onClick={() => {
+                  setPickMode(false);
+                  setPickedCoords(null);
+                }}
+                className="flex items-center gap-1 rounded-md border border-[#e4e4e0] bg-white px-3 py-1.5 text-xs font-medium text-[#52525b] hover:bg-[#f7f7f5]"
               >
-                <Check className="h-3.5 w-3.5" />
-                <span>{t.confirmPinLocation}</span>
+                <X className="h-3.5 w-3.5" strokeWidth={1.75} />
+                <span>{t.cancel}</span>
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                setPickMode(false);
-                setPickedCoords(null);
-              }}
-              className="flex items-center gap-1 rounded-xl bg-white px-3 py-1.5 text-xs font-bold text-[#5c685f] shadow-xs hover:bg-black/5"
-            >
-              <X className="h-3.5 w-3.5" />
-              <span>{t.cancel}</span>
-            </button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Left Floating Search & Selector Panel */}
-      {!pickMode && !loading && (
-        <div className="pointer-events-none fixed left-3 right-3 top-[72px] z-20 sm:left-4 sm:right-auto sm:top-[84px]">
-          <SearchPanel
-            language={language}
-            provinces={provinces}
-            districts={districts}
-            villages={villages}
-            selectedProvinceId={selectedProvinceId}
-            selectedDistrictId={selectedDistrictId}
-            selectedVillageId={selectedVillageId}
-            onSelectProvince={handleSelectProvince}
-            onSelectDistrict={handleSelectDistrict}
-            onSelectVillage={handleSelectVillage}
-            onResetView={handleResetView}
-            onStartAddVillage={handleStartAddVillage}
-          />
-        </div>
-      )}
+        {/* Left Search & Administrative Filter Panel */}
+        {!pickMode && !loading && (
+          <div className="pointer-events-none absolute left-4 right-4 top-4 z-20 sm:right-auto">
+            <SearchPanel
+              language={language}
+              provinces={provinces}
+              districts={districts}
+              villages={villages}
+              selectedProvinceId={selectedProvinceId}
+              selectedDistrictId={selectedDistrictId}
+              selectedVillageId={selectedVillageId}
+              onSelectProvince={handleSelectProvince}
+              onSelectDistrict={handleSelectDistrict}
+              onSelectVillage={handleSelectVillage}
+              onResetView={handleResetView}
+              onStartAddVillage={handleStartAddVillage}
+            />
+          </div>
+        )}
 
-      {/* Village Detail Card (Right floating on Desktop, Bottom Sheet on Mobile) */}
-      {selectedVillage && !pickMode && (
-        <div className="pointer-events-none fixed bottom-0 left-0 right-0 z-25 flex justify-center lg:bottom-4 lg:left-auto lg:right-4 lg:top-[84px] lg:items-start">
-          <VillageCard
-            key={selectedVillage.id}
-            village={selectedVillage}
-            province={selectedProvince}
-            district={selectedDistrict}
-            language={language}
-            onClose={() => setSelectedVillageId(null)}
-            onOpenAddPost={() => setShowAddPost(true)}
-            onToggleLike={handleToggleLike}
-            onShare={handleShareVillage}
-            copied={copied}
-          />
-        </div>
-      )}
+        {/* Right Editorial Village Profile Sheet */}
+        {selectedVillage && !pickMode && (
+          <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-25 flex justify-center lg:bottom-4 lg:left-auto lg:right-4 lg:top-4 lg:items-start">
+            <VillageCard
+              key={selectedVillage.id}
+              village={selectedVillage}
+              province={selectedProvince}
+              district={selectedDistrict}
+              language={language}
+              onClose={() => setSelectedVillageId(null)}
+              onOpenAddPost={() => setShowAddPost(true)}
+              onToggleLike={handleToggleLike}
+              onShare={handleShareVillage}
+              copied={copied}
+            />
+          </div>
+        )}
+
+        {/* Toast Notification */}
+        {toast && (
+          <div className="absolute left-1/2 top-4 z-50 -translate-x-1/2 rounded-md border border-[#18181b]/15 bg-[#18181b] px-4 py-2 text-xs font-medium text-white shadow-md">
+            {toast}
+          </div>
+        )}
+      </div>
 
       {/* Add Story / Photo Modal */}
       {showAddPost && selectedVillage && (
@@ -484,13 +507,6 @@ export const App: React.FC = () => {
           onRepickLocation={() => setShowAddVillageForm(false)}
           onCreateVillage={handleCreateVillage}
         />
-      )}
-
-      {/* Toast Notification */}
-      {toast && (
-        <div className="fixed left-1/2 top-20 z-50 -translate-x-1/2 rounded-full bg-[#14532d] px-4 py-2 text-xs font-bold text-[#faf8f3] shadow-2xl ring-2 ring-[#eab308]/60">
-          {toast}
-        </div>
       )}
     </div>
   );

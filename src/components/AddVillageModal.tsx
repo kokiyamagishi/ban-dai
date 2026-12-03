@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { MapPin, PlusCircle, X } from 'lucide-react';
+import { MapPin, Plus, X } from 'lucide-react';
 import { LAOS_PRESET_PHOTOS } from '../data/presetPhotos';
 import { UI_TEXT } from '../i18n';
 import { District, Language, Province, Village, VillageTag } from '../types';
@@ -36,7 +36,6 @@ export const AddVillageModal: React.FC<AddVillageModalProps> = ({
 }) => {
   const t = UI_TEXT[language];
 
-  // Auto-select nearest province as helpful default
   const nearestProvince = useMemo(() => {
     let best = provinces[0];
     let bestDist = Infinity;
@@ -94,14 +93,14 @@ export const AddVillageModal: React.FC<AddVillageModalProps> = ({
       },
       coordinates: pickedCoords,
       tagline: {
-        lo: tagline.trim() || 'ບ້ານໃໝ່ທີ່ຊຸມຊົນຮ່ວມກັນເພີ່ມໃນແຜນທີ່',
-        en: tagline.trim() || 'Community-registered village in Laos',
-        ja: tagline.trim() || 'みんなが地図に登録したラオスの村',
+        lo: tagline.trim() || 'ບ້ານທີ່ເພີ່ມໂດຍຜູ້ໃຊ້',
+        en: tagline.trim() || 'User-registered village in Laos',
+        ja: tagline.trim() || '地図に追加されたラオスの村',
       },
       description: {
-        lo: description.trim() || tagline.trim() || 'ມາຮ່ວມກັນຂຽນຂໍ້ມູນ ແລະ ແບ່ງປັນຮູບພາບຂອງບ້ານນີ້ກັນເລີຍ!',
-        en: description.trim() || tagline.trim() || 'Share photos, stories, and local highlights for this village!',
-        ja: description.trim() || tagline.trim() || 'この村の写真や特徴をみんなで書き込んで育てましょう！',
+        lo: description.trim() || tagline.trim() || 'ສາມາດເພີ່ມຂໍ້ມູນ ແລະ ຮູບພາບຂອງບ້ານນີ້ໄດ້.',
+        en: description.trim() || tagline.trim() || 'Add local notes and photos for this village.',
+        ja: description.trim() || tagline.trim() || 'この村の写真や特徴を記録できます。',
       },
       tags: selectedTags,
       heroImage,
@@ -113,198 +112,188 @@ export const AddVillageModal: React.FC<AddVillageModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 backdrop-blur-xs sm:items-center sm:p-4">
-      <div className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-[#faf8f3] shadow-2xl sm:rounded-2xl">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-0 sm:items-center sm:p-4">
+      <div className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-lg border border-[#e4e4e0] bg-white shadow-[0_8px_32px_rgba(0,0,0,0.16)] sm:rounded-lg">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#14532d]/10 bg-white px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[#e4e4e0] px-6 py-4">
           <div>
-            <h2 className="text-base font-extrabold text-[#14532d]">{t.addVillageTitle}</h2>
-            <p className="text-xs text-[#5c685f]">{t.addVillageSubtitle}</p>
+            <h2 className="text-base font-semibold text-[#18181b]">{t.addVillageTitle}</h2>
+            <p className="text-xs text-[#52525b]">{t.addVillageSubtitle}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-full text-[#5c685f] hover:bg-black/5"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-[#52525b] hover:bg-[#f7f7f5]"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" strokeWidth={1.75} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <div className="custom-scroll flex-1 space-y-3.5 overflow-y-auto p-5">
-          {/* Coordinates Pill */}
-          <div className="flex items-center justify-between rounded-xl border border-[#d9822b]/30 bg-[#fff7ed] px-3.5 py-2.5">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#9a3412]">
-              <MapPin className="h-4 w-4 text-[#ea580c]" />
-              <span>
-                {t.pickedCoords}: {pickedCoords[1].toFixed(4)}°N, {pickedCoords[0].toFixed(4)}°E
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={onRepickLocation}
-              className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-[#9a3412] shadow-xs hover:bg-[#ffedd5]"
-            >
-              GPS変更
-            </button>
-          </div>
-
-          {/* Province & District */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-bold text-[#2b382f]">
-                {t.provinceLabel}
-              </label>
-              <select
-                value={provinceId}
-                onChange={(e) => handleProvinceChange(e.target.value)}
-                className="w-full rounded-xl border border-[#14532d]/15 bg-white px-3 py-2 text-xs font-semibold text-[#1c241e]"
+          <div className="custom-scroll flex-1 space-y-4 overflow-y-auto p-6">
+            {/* Coordinates Bar */}
+            <div className="flex items-center justify-between rounded-md border border-[#e4e4e0] bg-[#f7f7f5] px-3 py-2">
+              <div className="flex items-center gap-2 text-xs font-medium text-[#18181b] tabular-nums">
+                <MapPin className="h-4 w-4 text-[#165B3A]" strokeWidth={1.75} />
+                <span>
+                  {t.pickedCoords}: {pickedCoords[1].toFixed(4)}°N, {pickedCoords[0].toFixed(4)}°E
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={onRepickLocation}
+                className="rounded border border-[#d4d4d0] bg-white px-2 py-1 text-xs font-medium text-[#18181b] hover:border-[#165B3A]"
               >
-                {provinces.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name[language]}
-                  </option>
-                ))}
-              </select>
+                変更
+              </button>
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-bold text-[#2b382f]">
-                {t.districtLabel}
-              </label>
-              <select
-                value={districtId}
-                onChange={(e) => setDistrictId(e.target.value)}
-                className="w-full rounded-xl border border-[#14532d]/15 bg-white px-3 py-2 text-xs font-semibold text-[#1c241e]"
-              >
-                {availableDistricts.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name[language]}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
 
-          {/* Village Names */}
-          <div className="space-y-2.5">
-            <div>
-              <label className="mb-1 block text-xs font-bold text-[#2b382f]">
-                {t.villageNameLo}
-              </label>
-              <input
-                type="text"
-                value={nameLo}
-                onChange={(e) => setNameLo(e.target.value)}
-                placeholder="ບ້ານ..."
-                className="w-full rounded-xl border border-[#14532d]/15 bg-white px-3.5 py-2 text-sm text-[#1c241e] focus:border-[#14532d] focus:outline-none"
-              />
-            </div>
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-bold text-[#2b382f]">
-                  {t.villageNameEn} *
+                <label className="mb-1 block text-xs font-medium text-[#52525b]">
+                  {t.provinceLabel}
+                </label>
+                <select
+                  value={provinceId}
+                  onChange={(e) => handleProvinceChange(e.target.value)}
+                  className="w-full rounded-md border border-[#d4d4d0] bg-white px-3 py-2 text-xs font-medium text-[#18181b] focus:border-[#165B3A] focus:outline-none"
+                >
+                  {provinces.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name[language]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#52525b]">
+                  {t.districtLabel}
+                </label>
+                <select
+                  value={districtId}
+                  onChange={(e) => setDistrictId(e.target.value)}
+                  className="w-full rounded-md border border-[#d4d4d0] bg-white px-3 py-2 text-xs font-medium text-[#18181b] focus:border-[#165B3A] focus:outline-none"
+                >
+                  {availableDistricts.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name[language]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-[#52525b]">
+                  {t.villageNameLo}
                 </label>
                 <input
                   type="text"
-                  required={!nameLo.trim() && !nameJa.trim()}
-                  value={nameEn}
-                  onChange={(e) => setNameEn(e.target.value)}
-                  placeholder="Ban ..."
-                  className="w-full rounded-xl border border-[#14532d]/15 bg-white px-3.5 py-2 text-sm text-[#1c241e] focus:border-[#14532d] focus:outline-none"
+                  value={nameLo}
+                  onChange={(e) => setNameLo(e.target.value)}
+                  placeholder="ບ້ານ..."
+                  className="w-full rounded-md border border-[#d4d4d0] bg-white px-3 py-2 text-sm text-[#18181b] focus:border-[#165B3A] focus:outline-none"
                 />
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold text-[#2b382f]">
-                  {t.villageNameJa}
-                </label>
-                <input
-                  type="text"
-                  value={nameJa}
-                  onChange={(e) => setNameJa(e.target.value)}
-                  placeholder="バーン・..."
-                  className="w-full rounded-xl border border-[#14532d]/15 bg-white px-3.5 py-2 text-sm text-[#1c241e] focus:border-[#14532d] focus:outline-none"
-                />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[#52525b]">
+                    {t.villageNameEn} *
+                  </label>
+                  <input
+                    type="text"
+                    required={!nameLo.trim() && !nameJa.trim()}
+                    value={nameEn}
+                    onChange={(e) => setNameEn(e.target.value)}
+                    placeholder="Ban ..."
+                    className="w-full rounded-md border border-[#d4d4d0] bg-white px-3 py-2 text-sm text-[#18181b] focus:border-[#165B3A] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-[#52525b]">
+                    {t.villageNameJa}
+                  </label>
+                  <input
+                    type="text"
+                    value={nameJa}
+                    onChange={(e) => setNameJa(e.target.value)}
+                    placeholder="バーン・..."
+                    className="w-full rounded-md border border-[#d4d4d0] bg-white px-3 py-2 text-sm text-[#18181b] focus:border-[#165B3A] focus:outline-none"
+                  />
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* Tagline & Description */}
-          <div>
             <input
               type="text"
               value={tagline}
               onChange={(e) => setTagline(e.target.value)}
               placeholder={t.villageTaglinePlaceholder}
-              className="w-full rounded-xl border border-[#14532d]/15 bg-white px-3.5 py-2 text-sm text-[#1c241e] focus:border-[#14532d] focus:outline-none"
+              className="w-full rounded-md border border-[#d4d4d0] bg-white px-3 py-2 text-sm text-[#18181b] focus:border-[#165B3A] focus:outline-none"
             />
-          </div>
-          <div>
             <textarea
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder={t.villageDescPlaceholder}
-              className="w-full resize-none rounded-xl border border-[#14532d]/15 bg-white px-3.5 py-2 text-sm text-[#1c241e] focus:border-[#14532d] focus:outline-none"
+              className="w-full resize-none rounded-md border border-[#d4d4d0] bg-white px-3 py-2 text-sm leading-relaxed text-[#18181b] focus:border-[#165B3A] focus:outline-none"
             />
-          </div>
 
-          {/* Tags */}
-          <div className="flex flex-wrap gap-1.5">
-            {ALL_TAGS.map((tag) => {
-              const active = selectedTags.includes(tag);
-              return (
+            <div className="flex flex-wrap gap-2">
+              {ALL_TAGS.map((tag) => {
+                const active = selectedTags.includes(tag);
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => toggleTag(tag)}
+                    className={`rounded-md border px-2 py-1 text-xs font-medium transition ${
+                      active
+                        ? 'border-[#165B3A] bg-[#165B3A] text-white'
+                        : 'border-[#e4e4e0] bg-[#f7f7f5] text-[#52525b]'
+                    }`}
+                  >
+                    {t.tags[tag]}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              {LAOS_PRESET_PHOTOS.map((preset) => (
                 <button
-                  key={tag}
+                  key={preset.id}
                   type="button"
-                  onClick={() => toggleTag(tag)}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
-                    active
-                      ? 'bg-[#14532d] text-white'
-                      : 'border border-[#14532d]/15 bg-white text-[#344237]'
+                  onClick={() => setHeroImage(preset.url)}
+                  className={`relative overflow-hidden rounded border text-left transition ${
+                    heroImage === preset.url
+                      ? 'border-[#165B3A] ring-2 ring-[#165B3A]/25'
+                      : 'border-[#e4e4e0] opacity-85 hover:opacity-100'
                   }`}
                 >
-                  #{t.tags[tag]}
+                  <img src={preset.url} alt="" className="h-12 w-full object-cover" />
+                  <span className="block truncate bg-white px-1.5 py-1 text-[10px] font-medium text-[#27272a]">
+                    {preset.label[language]}
+                  </span>
                 </button>
-              );
-            })}
+              ))}
+            </div>
           </div>
 
-          {/* Cover image picker */}
-          <div className="grid grid-cols-3 gap-2">
-            {LAOS_PRESET_PHOTOS.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => setHeroImage(preset.url)}
-                className={`relative overflow-hidden rounded-lg border-2 transition ${
-                  heroImage === preset.url
-                    ? 'border-[#d9822b] ring-2 ring-[#d9822b]/30'
-                    : 'border-transparent opacity-80 hover:opacity-100'
-                }`}
-              >
-                <img src={preset.url} alt="" className="h-12 w-full object-cover" />
-                <span className="absolute inset-x-0 bottom-0 truncate bg-black/55 px-1 py-0.5 text-[9px] font-semibold text-white">
-                  {preset.label[language]}
-                </span>
-              </button>
-            ))}
-          </div>
-
-          </div>
-
-          <div className="flex shrink-0 items-center justify-end gap-2 border-t border-[#14532d]/10 bg-white px-5 py-3.5">
+          <div className="flex shrink-0 items-center justify-end gap-2 border-t border-[#e4e4e0] bg-[#f7f7f5] px-6 py-4">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl px-4 py-2 text-xs font-bold text-[#5c685f] hover:bg-black/5"
+              className="rounded-md border border-[#e4e4e0] bg-white px-4 py-2 text-xs font-medium text-[#52525b] hover:bg-[#f7f7f5]"
             >
               {t.cancel}
             </button>
             <button
               type="submit"
-              className="flex items-center gap-1.5 rounded-xl bg-[#d9822b] px-5 py-2.5 text-xs font-bold text-white shadow-md transition hover:bg-[#b86717]"
+              className="flex items-center gap-1 rounded-md bg-[#165B3A] px-4 py-2 text-xs font-medium text-white transition hover:bg-[#11472D]"
             >
-              <PlusCircle className="h-4 w-4" />
+              <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
               <span>{t.createVillageSubmit}</span>
             </button>
           </div>

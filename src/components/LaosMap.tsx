@@ -114,7 +114,6 @@ export const LaosMap: React.FC<LaosMapProps> = ({
   onSelectVillageRef.current = onSelectVillage;
   languageRef.current = language;
 
-  // Map villageId -> Village for O(1) lookup on WebGL click
   const villageById = useMemo(() => {
     const map = new Map<string, Village>();
     villages.forEach((v) => map.set(v.id, v));
@@ -124,7 +123,6 @@ export const LaosMap: React.FC<LaosMapProps> = ({
   const villageByIdRef = useRef(villageById);
   villageByIdRef.current = villageById;
 
-  // Build compact GeoJSON FeatureCollection for all 8,509+ villages
   const geojson = useMemo<GeoJSON.FeatureCollection<GeoJSON.Point>>(
     () => ({
       type: 'FeatureCollection',
@@ -165,7 +163,7 @@ export const LaosMap: React.FC<LaosMapProps> = ({
       clusterRadius: 44,
     });
 
-    // 1. Cluster circles
+    // 1. Cluster circles — cohesive single-accent emerald scale
     map.addLayer({
       id: CLUSTER_LAYER_ID,
       type: 'circle',
@@ -175,13 +173,13 @@ export const LaosMap: React.FC<LaosMapProps> = ({
         'circle-color': [
           'step',
           ['get', 'point_count'],
-          '#237a52', // < 30
+          '#2D7A56', // < 30
           30,
-          '#175c3c', // 30 - 149
+          '#1F6A46', // 30 - 149
           150,
-          '#11452d', // 150 - 499
+          '#165B3A', // 150 - 499
           500,
-          '#b45309', // 500+
+          '#10442B', // 500+
         ],
         'circle-radius': [
           'step',
@@ -194,9 +192,9 @@ export const LaosMap: React.FC<LaosMapProps> = ({
           500,
           28,
         ],
-        'circle-stroke-width': 2.5,
-        'circle-stroke-color': '#faf8f3',
-        'circle-opacity': 0.92,
+        'circle-stroke-width': 2,
+        'circle-stroke-color': '#ffffff',
+        'circle-opacity': 0.94,
       },
     });
 
@@ -212,7 +210,7 @@ export const LaosMap: React.FC<LaosMapProps> = ({
         'text-size': 12,
       },
       paint: {
-        'text-color': '#faf8f3',
+        'text-color': '#ffffff',
       },
     });
 
@@ -223,30 +221,29 @@ export const LaosMap: React.FC<LaosMapProps> = ({
       source: SOURCE_ID,
       filter: ['all', ['!', ['has', 'point_count']], ['==', ['get', 'highlighted'], 0]],
       paint: {
-        'circle-color': '#1e7a4e',
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 4.5, 13, 7, 16, 9],
-        'circle-stroke-width': 1.8,
+        'circle-color': '#52525b',
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 4, 13, 6, 16, 8],
+        'circle-stroke-width': 1.5,
         'circle-stroke-color': '#ffffff',
-        'circle-opacity': 0.92,
+        'circle-opacity': 0.9,
       },
     });
 
-    // 4. Featured / story-rich / user-created village dots (warm gold!)
+    // 4. Documented / photo-enriched village dots (primary accent emerald)
     map.addLayer({
       id: HIGHLIGHT_POINT_LAYER_ID,
       type: 'circle',
       source: SOURCE_ID,
       filter: ['all', ['!', ['has', 'point_count']], ['==', ['get', 'highlighted'], 1]],
       paint: {
-        'circle-color': '#d9822b',
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 6.5, 13, 9, 16, 11],
-        'circle-stroke-width': 2.4,
-        'circle-stroke-color': '#fffbeb',
+        'circle-color': '#165B3A',
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 6, 13, 8, 16, 10],
+        'circle-stroke-width': 2,
+        'circle-stroke-color': '#ffffff',
       },
     });
   };
 
-  // Initialize MapLibre instance once
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
 
@@ -280,7 +277,6 @@ export const LaosMap: React.FC<LaosMapProps> = ({
       ensureVillageLayers(map);
     });
 
-    // Click handler for pickMode, clusters, and individual villages
     map.on('click', (e: MapMouseEvent) => {
       if (pickModeRef.current) {
         const lng = Number(e.lngLat.lng.toFixed(5));
@@ -291,7 +287,6 @@ export const LaosMap: React.FC<LaosMapProps> = ({
 
       if (!map.getLayer(CLUSTER_LAYER_ID)) return;
 
-      // Priority 1: highlighted village dot
       const hitPoints = map.queryRenderedFeatures(e.point, {
         layers: [HIGHLIGHT_POINT_LAYER_ID, POINT_LAYER_ID],
       });
@@ -305,7 +300,6 @@ export const LaosMap: React.FC<LaosMapProps> = ({
         }
       }
 
-      // Priority 2: cluster circle -> expand zoom
       const hitClusters = map.queryRenderedFeatures(e.point, {
         layers: [CLUSTER_LAYER_ID],
       });
@@ -325,7 +319,6 @@ export const LaosMap: React.FC<LaosMapProps> = ({
       }
     });
 
-    // Hover feedback for points & clusters
     map.on('mousemove', (e: MapMouseEvent) => {
       if (pickModeRef.current) {
         map.getCanvas().style.cursor = 'crosshair';
@@ -347,14 +340,13 @@ export const LaosMap: React.FC<LaosMapProps> = ({
         const mainName =
           lang === 'lo' ? props.nameLo : lang === 'ja' ? props.nameJa : props.nameEn;
         const subName = lang === 'lo' ? props.nameEn : props.nameLo;
-        const postCount = Number(props.postCount || 0);
 
         hoverPopup
           .setLngLat(coords)
           .setHTML(
-            `<div style="font-family:inherit;padding:2px 4px;line-height:1.3">
-              <div style="font-weight:700;font-size:12px;color:#faf8f3">${mainName}</div>
-              <div style="font-size:10px;color:#fde68a">${subName}${postCount > 0 ? ` · ★ ${postCount}` : ''}</div>
+            `<div style="font-family:inherit;line-height:1.5">
+              <div style="font-weight:600;font-size:12px;color:#ffffff">${mainName}</div>
+              <div style="font-size:11px;color:#d4d4d8">${subName}</div>
             </div>`
           )
           .addTo(map);
@@ -384,7 +376,6 @@ export const LaosMap: React.FC<LaosMapProps> = ({
     };
   }, []);
 
-  // Update GeoJSON data whenever villages change (e.g. initial load, new post, new village)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -393,7 +384,6 @@ export const LaosMap: React.FC<LaosMapProps> = ({
     }
   }, [geojson]);
 
-  // Switch between street and satellite
   useEffect(() => {
     const map = mapRef.current;
     if (!map || styleRef.current === mapStyle) return;
@@ -402,14 +392,12 @@ export const LaosMap: React.FC<LaosMapProps> = ({
     map.setStyle(buildMapStyle(mapStyle));
   }, [mapStyle]);
 
-  // Update cursor in pickMode
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     map.getCanvas().style.cursor = pickMode ? 'crosshair' : '';
   }, [pickMode]);
 
-  // Fly camera when target updates
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !cameraTarget) return;
@@ -418,23 +406,23 @@ export const LaosMap: React.FC<LaosMapProps> = ({
     const padding =
       selectedVillageId && cameraTarget.zoom >= 13
         ? isDesktop
-          ? { top: 60, bottom: 60, left: 320, right: 420 }
-          : { top: 80, bottom: Math.round(window.innerHeight * 0.45), left: 20, right: 20 }
+          ? { top: 72, bottom: 48, left: 344, right: 432 }
+          : { top: 72, bottom: Math.round(window.innerHeight * 0.48), left: 16, right: 16 }
         : isDesktop
-          ? { top: 60, bottom: 40, left: 340, right: 40 }
-          : { top: 70, bottom: 40, left: 20, right: 20 };
+          ? { top: 72, bottom: 40, left: 344, right: 40 }
+          : { top: 72, bottom: 40, left: 16, right: 16 };
 
     map.flyTo({
       center: cameraTarget.center,
       zoom: cameraTarget.zoom,
       pitch: cameraTarget.pitch ?? 0,
-      duration: cameraTarget.duration ?? 1500,
+      duration: cameraTarget.duration ?? 1400,
       essential: true,
       padding,
     });
   }, [cameraTarget, selectedVillageId]);
 
-  // Render hero animated pin for the currently selected village ONLY
+  // Crisp editorial pin for the currently selected village (solid color, no bounce/glow)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -452,16 +440,13 @@ export const LaosMap: React.FC<LaosMapProps> = ({
     const displayName = village.name[language];
 
     el.innerHTML = `
-      <div class="relative flex flex-col items-center">
-        <div class="mb-1.5 whitespace-nowrap rounded-full bg-[#14532d] px-3 py-1 text-xs font-bold text-[#faf8f3] shadow-lg ring-2 ring-[#eab308]/90">
+      <div class="flex flex-col items-center">
+        <div class="mb-2 whitespace-nowrap rounded-md border border-[#18181b]/15 bg-[#18181b] px-3 py-1 text-xs font-medium text-white shadow-md">
           <span>${displayName}</span>
-          ${language !== 'lo' ? `<span class="ml-1.5 font-normal text-[#fde68a]">${village.name.lo}</span>` : ''}
+          ${language !== 'lo' ? `<span class="ml-2 text-[#d4d4d8]">${village.name.lo}</span>` : ''}
         </div>
-        <div class="relative flex items-center justify-center">
-          <span class="village-pin-pulse pointer-events-none absolute left-1/2 top-1/2 h-11 w-11 rounded-full bg-[#eab308]/55"></span>
-          <span class="village-pin-bounce relative flex h-10 w-10 items-center justify-center rounded-full border-[3px] border-white bg-gradient-to-br from-[#eab308] to-[#c26d18] text-white shadow-xl">
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3" fill="#14532d" stroke="none"/></svg>
-          </span>
+        <div class="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[#165B3A] text-white shadow-md">
+          <span class="h-2.5 w-2.5 rounded-full bg-white"></span>
         </div>
       </div>
     `;
@@ -474,7 +459,7 @@ export const LaosMap: React.FC<LaosMapProps> = ({
       .addTo(map);
   }, [selectedVillageId, villageById, language]);
 
-  // Render temporary pin while picking a new village location
+  // Clean pin while picking a new village location
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -485,11 +470,8 @@ export const LaosMap: React.FC<LaosMapProps> = ({
     if (pickMode && pickedCoords) {
       const el = document.createElement('div');
       el.innerHTML = `
-        <div class="relative flex items-center justify-center">
-          <span class="village-pin-pulse pointer-events-none absolute left-1/2 top-1/2 h-10 w-10 rounded-full bg-[#ea580c]/50"></span>
-          <span class="village-pin-bounce flex h-9 w-9 items-center justify-center rounded-full border-[3px] border-white bg-[#ea580c] text-white shadow-xl">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-          </span>
+        <div class="flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-[#165B3A] text-white shadow-md">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
         </div>
       `;
       pickMarkerRef.current = new maplibregl.Marker({ element: el, anchor: 'center' })

@@ -4,14 +4,10 @@ import {
   Camera,
   Check,
   ExternalLink,
-  Globe2,
   Heart,
   Loader2,
-  MapPin,
   MessageSquarePlus,
   Share2,
-  Sparkles,
-  User,
   X,
 } from 'lucide-react';
 import { UI_TEXT } from '../i18n';
@@ -59,7 +55,6 @@ export const VillageCard: React.FC<VillageCardProps> = ({
   const [nearbyLoading, setNearbyLoading] = useState(false);
   const [nearbyData, setNearbyData] = useState<NearbyPublicData | null>(null);
 
-  // Live-fetch nearby Wikimedia Commons photos & Wikipedia articles for ANY of the 8,509 villages
   useEffect(() => {
     const controller = new AbortController();
     setNearbyLoading(true);
@@ -83,7 +78,6 @@ export const VillageCard: React.FC<VillageCardProps> = ({
     return () => controller.abort();
   }, [village.id, village.coordinates, language]);
 
-  // Combine curated real photos + user-posted photos + live nearby Wikimedia Commons photos
   const galleryPhotos = useMemo<GalleryItem[]>(() => {
     const seen = new Set<string>();
     const list: GalleryItem[] = [];
@@ -94,7 +88,6 @@ export const VillageCard: React.FC<VillageCardProps> = ({
       list.push(item);
     };
 
-    // If this village does NOT have a curated real hero photo yet, promote the closest live nearby real photo to the hero!
     const hasCuratedRealHero = Boolean(village.heroCredit);
     if (hasCuratedRealHero) {
       pushUnique({
@@ -120,7 +113,6 @@ export const VillageCard: React.FC<VillageCardProps> = ({
       });
     }
 
-    // Additional curated gallery photos
     (village.publicGallery ?? []).forEach((g) =>
       pushUnique({
         url: g.url,
@@ -130,14 +122,12 @@ export const VillageCard: React.FC<VillageCardProps> = ({
       })
     );
 
-    // User-submitted photos from community posts
     village.posts.forEach((p) => {
       if (p.photoUrl) {
         pushUnique({ url: p.photoUrl, caption: p.authorName });
       }
     });
 
-    // Live nearby Wikimedia Commons photos
     (nearbyData?.photos ?? []).forEach((np) => {
       pushUnique({
         url: np.thumbUrl,
@@ -164,232 +154,225 @@ export const VillageCard: React.FC<VillageCardProps> = ({
   return (
     <section
       aria-label={village.name[language]}
-      className="pointer-events-auto flex max-h-[70dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-[#14532d]/15 bg-[#faf8f3]/97 shadow-2xl backdrop-blur-xl lg:max-h-[calc(100dvh-100px)] lg:w-[412px] lg:rounded-2xl"
+      className="pointer-events-auto flex max-h-[72dvh] w-full flex-col overflow-hidden rounded-t-lg border border-[#e4e4e0] bg-white shadow-[0_4px_16px_rgba(0,0,0,0.08)] lg:max-h-[calc(100dvh-88px)] lg:w-[416px] lg:rounded-lg"
     >
-      {/* Hero Banner Photo */}
-      <div className="relative h-48 shrink-0 overflow-hidden bg-[#14532d] sm:h-52">
-        <img
-          src={displayedHeroSrc}
-          alt={currentPhoto.caption ?? village.name[language]}
-          onError={() => setHeroError(true)}
-          className="h-full w-full object-cover transition duration-500"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#102116]/92 via-[#102116]/25 to-black/20" />
+      {/* Scrollable Editorial Body */}
+      <div className="custom-scroll flex-1 overflow-y-auto">
+        {/* 1. Unobstructed Real Photograph (No dark gradient overlay, no badges over photo) */}
+        <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#f0f0ec]">
+          <img
+            src={displayedHeroSrc}
+            alt={currentPhoto.caption ?? village.name[language]}
+            onError={() => setHeroError(true)}
+            className="h-full w-full object-cover"
+          />
 
-        {/* Top badge: "あなたの村はこんな村です" */}
-        <div className="absolute left-3.5 top-3.5 flex items-center gap-1.5 rounded-full bg-[#eab308] px-3 py-1 text-[11px] font-extrabold text-[#1c241e] shadow-md">
-          <Sparkles className="h-3.5 w-3.5" />
-          <span>{t.yourVillageBanner}</span>
+          {/* Quiet utility buttons (solid white with 1px border, no blur) */}
+          <div className="absolute right-3 top-3 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onShare(village)}
+              title={t.shareButton}
+              className="flex items-center gap-1 rounded-md border border-[#e4e4e0] bg-white px-2 py-1 text-xs font-medium text-[#18181b] shadow-sm transition hover:bg-[#f7f7f5]"
+            >
+              {copied ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-[#165B3A]" strokeWidth={1.75} />
+                  <span>OK</span>
+                </>
+              ) : (
+                <>
+                  <Share2 className="h-3.5 w-3.5 text-[#52525b]" strokeWidth={1.5} />
+                  <span className="hidden sm:inline">{t.shareButton}</span>
+                </>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close"
+              className="flex h-7 w-7 items-center justify-center rounded-md border border-[#e4e4e0] bg-white text-[#18181b] shadow-sm transition hover:bg-[#f7f7f5]"
+            >
+              <X className="h-4 w-4" strokeWidth={1.5} />
+            </button>
+          </div>
         </div>
 
-        {/* Close & Share buttons */}
-        <div className="absolute right-3 top-3 flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => onShare(village)}
-            title={t.shareButton}
-            className="flex items-center gap-1 rounded-full bg-black/50 px-2.5 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md transition hover:bg-black/70"
-          >
-            {copied ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-[#86efac]" />
-                <span>OK</span>
-              </>
-            ) : (
-              <>
-                <Share2 className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">{t.shareButton}</span>
-              </>
+        {/* Photo Attribution & Thumbnail Strip (Separated below photo) */}
+        {(currentPhoto.credit || galleryPhotos.length > 1) && (
+          <div className="border-b border-[#e4e4e0] bg-[#f7f7f5] px-4 py-2">
+            {currentPhoto.credit && !heroError && (
+              <div className="flex items-center justify-between gap-2 text-xs text-[#52525b]">
+                <span className="flex min-w-0 items-center gap-1 truncate">
+                  <Camera className="h-3.5 w-3.5 shrink-0 text-[#71717a]" strokeWidth={1.5} />
+                  <span className="truncate">
+                    {t.photoCreditPrefix}: {currentPhoto.credit.author}
+                  </span>
+                </span>
+                <a
+                  href={currentPhoto.credit.sourceUrl || 'https://commons.wikimedia.org'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 text-[#165B3A] hover:underline"
+                >
+                  {currentPhoto.credit.license}
+                </a>
+              </div>
             )}
-          </button>
 
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-md transition hover:bg-black/75"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+            {galleryPhotos.length > 1 && (
+              <div className="mt-2 flex items-center gap-2 overflow-x-auto pb-1">
+                {galleryPhotos.map((photo, idx) => (
+                  <button
+                    key={`${photo.url.slice(0, 32)}-${idx}`}
+                    type="button"
+                    onClick={() => {
+                      setHeroError(false);
+                      setActivePhotoIndex(idx);
+                    }}
+                    title={photo.caption ?? t.nearbyPhotosHint}
+                    className={`relative h-10 w-14 shrink-0 overflow-hidden rounded border transition ${
+                      idx === activePhotoIndex
+                        ? 'border-[#165B3A] ring-2 ring-[#165B3A]/25'
+                        : 'border-[#d4d4d0] opacity-75 hover:opacity-100'
+                    }`}
+                  >
+                    <img src={photo.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                    {photo.distanceKm !== undefined && (
+                      <span className="absolute bottom-0 right-0 bg-[#18181b]/85 px-1 text-[10px] font-medium text-white tabular-nums">
+                        {photo.distanceKm}km
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
 
-        {/* Village Title overlay */}
-        <div className="absolute bottom-3 left-4 right-4 text-white">
-          <div className="mb-1 flex flex-wrap items-center gap-1.5 text-[11px] font-medium text-[#fde68a]">
-            <MapPin className="h-3 w-3 shrink-0" />
-            <span>{province?.name[language]}</span>
-            <span>›</span>
-            <span>{district?.name[language]}</span>
+        {/* 2. Primary Village Heading & Metadata (Clean editorial typography) */}
+        <div className="border-b border-[#e4e4e0] p-4">
+          <div className="flex items-center justify-between gap-2 text-xs text-[#52525b]">
+            <span>
+              {province?.name[language]} / {district?.name[language]}
+            </span>
             {village.isUserCreated && (
-              <span className="ml-1 rounded-full bg-[#d9822b] px-2 py-0.5 text-[10px] font-bold text-white">
+              <span className="rounded border border-[#165B3A]/30 bg-[#f0f7f3] px-2 py-0.5 text-xs font-medium text-[#165B3A]">
                 {t.newBadge}
               </span>
             )}
           </div>
-          <h2 className="text-xl font-extrabold leading-tight tracking-tight drop-shadow-sm">
+
+          <h2 className="mt-1 text-xl font-semibold leading-relaxed text-[#18181b]">
             {village.name[language]}
           </h2>
-          <div className="mt-0.5 flex items-center justify-between gap-2">
-            <p className="truncate text-xs font-medium text-white/85">
-              {language === 'lo'
-                ? `${village.name.en} · ${village.name.ja}`
-                : language === 'ja'
-                  ? `${village.name.lo} · ${village.name.en}`
-                  : `${village.name.lo} · ${village.name.ja}`}
-            </p>
-            {currentPhoto.credit && !heroError && (
-              <a
-                href={currentPhoto.credit.sourceUrl || 'https://commons.wikimedia.org'}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="shrink-0 rounded-full bg-black/50 px-2 py-0.5 text-[9px] font-medium text-white/90 backdrop-blur-xs transition hover:bg-black/75"
-                title={`${currentPhoto.credit.author} (${currentPhoto.credit.license})`}
-              >
-                📷 {currentPhoto.credit.author.slice(0, 18)} · {currentPhoto.credit.license}
-              </a>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Interactive Photo Strip (curated + user + live nearby Wikimedia photos) */}
-      {galleryPhotos.length > 1 && (
-        <div className="flex items-center gap-2 overflow-x-auto border-b border-[#14532d]/10 bg-white/80 px-4 py-2">
-          <Camera className="h-3.5 w-3.5 shrink-0 text-[#14532d]/60" />
-          {galleryPhotos.map((photo, idx) => (
-            <button
-              key={`${photo.url.slice(0, 32)}-${idx}`}
-              type="button"
-              onClick={() => {
-                setHeroError(false);
-                setActivePhotoIndex(idx);
-              }}
-              title={photo.caption ?? t.nearbyPhotosHint}
-              className={`relative h-11 w-15 shrink-0 overflow-hidden rounded-lg border-2 transition ${
-                idx === activePhotoIndex
-                  ? 'border-[#d9822b] ring-2 ring-[#d9822b]/30'
-                  : 'border-transparent opacity-75 hover:opacity-100'
-              }`}
-            >
-              <img src={photo.url} alt="" className="h-full w-full object-cover" loading="lazy" />
-              {photo.distanceKm !== undefined && (
-                <span className="absolute bottom-0 right-0 rounded-tl bg-black/65 px-1 text-[8px] font-bold text-white">
-                  {photo.distanceKm}km
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Scrollable Body */}
-      <div className="custom-scroll flex-1 overflow-y-auto px-4 py-3.5">
-        {/* Tagline & Description */}
-        <div className="rounded-2xl border border-[#14532d]/10 bg-white p-3.5 shadow-xs">
-          <p className="text-sm font-bold leading-snug text-[#14532d]">
-            “{village.tagline[language]}”
+          <p className="text-sm leading-relaxed text-[#52525b]">
+            {language === 'lo'
+              ? `${village.name.en} · ${village.name.ja}`
+              : language === 'ja'
+                ? `${village.name.lo} · ${village.name.en}`
+                : `${village.name.lo} · ${village.name.ja}`}
           </p>
-          <p className="mt-2 text-xs leading-relaxed text-[#3a463d]">
+
+          <p className="mt-3 text-sm leading-relaxed text-[#27272a]">
             {village.description[language]}
           </p>
 
           {/* Tags & Wikipedia Link */}
-          <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            {allTags.map((tag) => (
-              <span
-                key={tag}
-                className="rounded-full bg-[#14532d]/8 px-2.5 py-0.5 text-[11px] font-semibold text-[#14532d]"
-              >
-                # {t.tags[tag]}
-              </span>
-            ))}
-            {village.wikiUrl && (
-              <a
-                href={village.wikiUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-full border border-[#14532d]/20 bg-[#faf8f3] px-2.5 py-0.5 text-[11px] font-bold text-[#14532d] transition hover:bg-[#14532d] hover:text-white"
-              >
-                <BookOpen className="h-3 w-3" />
-                <span>{t.readOnWikipedia}</span>
-                <ExternalLink className="h-2.5 w-2.5" />
-              </a>
-            )}
-          </div>
-
-          {/* Coordinates & Official Code micro footer */}
-          <div className="mt-2.5 space-y-1 border-t border-[#14532d]/8 pt-2 text-[10px] font-medium text-[#758278]">
-            <div className="flex items-center justify-between">
-              <span>
-                GPS: {village.coordinates[1].toFixed(4)}°N, {village.coordinates[0].toFixed(4)}°E
-              </span>
-              {!village.isUserCreated && (
-                <span>
-                  {t.officialCodeLabel}: {village.id}
+          {(allTags.length > 0 || village.wikiUrl) && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {allTags.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded border border-[#e4e4e0] bg-[#f7f7f5] px-2 py-0.5 text-xs text-[#52525b]"
+                >
+                  {t.tags[tag]}
                 </span>
+              ))}
+              {village.wikiUrl && (
+                <a
+                  href={village.wikiUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-[#165B3A] hover:underline"
+                >
+                  <BookOpen className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  <span>{t.readOnWikipedia}</span>
+                  <ExternalLink className="h-3 w-3" strokeWidth={1.5} />
+                </a>
               )}
             </div>
-            {village.approxGeo && (
-              <p className="rounded-md bg-[#fff7ed] px-2 py-1 text-[10px] font-semibold text-[#9a3412]">
-                {t.approxGeoNotice}
-              </p>
+          )}
+
+          {/* Fact Metadata Row (Hairline divider, tabular-nums) */}
+          <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-[#e4e4e0] pt-3 text-xs tabular-nums">
+            <div>
+              <dt className="text-[#71717a]">GPS</dt>
+              <dd className="mt-0.5 font-medium text-[#18181b]">
+                {village.coordinates[1].toFixed(4)}°N, {village.coordinates[0].toFixed(4)}°E
+              </dd>
+            </div>
+            {!village.isUserCreated && (
+              <div>
+                <dt className="text-[#71717a]">{t.officialCodeLabel}</dt>
+                <dd className="mt-0.5 font-medium text-[#18181b]">{village.id}</dd>
+              </div>
             )}
-          </div>
+          </dl>
+
+          {village.approxGeo && (
+            <p className="mt-2 text-xs text-[#b45309]">{t.approxGeoNotice}</p>
+          )}
         </div>
 
-        {/* Live Nearby Public Photos & Wikipedia Knowledge (Wikimedia Commons + Wikipedia GeoSearch) */}
-        <div className="mt-3.5 rounded-2xl border border-[#14532d]/10 bg-white/90 p-3.5 shadow-xs">
-          <div className="mb-2 flex items-center justify-between">
-            <h3 className="flex items-center gap-1.5 text-xs font-extrabold text-[#14532d]">
-              <Globe2 className="h-3.5 w-3.5 text-[#d9822b]" />
-              <span>{t.publicMediaTitle}</span>
-            </h3>
-            <span className="rounded-full bg-[#14532d]/8 px-2 py-0.5 text-[9px] font-bold text-[#14532d]">
-              Wikimedia / CC
-            </span>
+        {/* 3. Nearby Public Photos & Wikipedia Articles (Flat hairline-divided section) */}
+        <div className="border-b border-[#e4e4e0] p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <h3 className="text-xs font-semibold text-[#52525b]">{t.publicMediaTitle}</h3>
+            <span className="text-xs text-[#71717a]">Wikimedia / Wikipedia</span>
           </div>
 
           {nearbyLoading ? (
-            <div className="flex items-center gap-2 py-3 text-xs text-[#5c685f]">
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#d9822b]" />
+            <div className="flex items-center gap-2 py-2 text-xs text-[#52525b]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#165B3A]" strokeWidth={1.75} />
               <span>{t.publicMediaLoading}</span>
             </div>
           ) : (
-            <div className="space-y-2.5">
-              {/* Nearby Wikipedia articles */}
+            <div className="space-y-4">
               {nearbyData && nearbyData.articles.length > 0 && (
-                <div className="space-y-2">
+                <div className="divide-y divide-[#e4e4e0] border-t border-[#e4e4e0]">
                   {nearbyData.articles.map((art) => (
                     <a
                       key={`${art.lang}-${art.pageid}`}
                       href={art.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-start gap-2.5 rounded-xl border border-[#14532d]/10 bg-[#faf8f3] p-2.5 transition hover:border-[#14532d]/35 hover:bg-white"
+                      className="flex items-start gap-3 py-3 transition hover:bg-[#f7f7f5]"
                     >
                       {art.thumbUrl ? (
                         <img
                           src={art.thumbUrl}
                           alt={art.title}
-                          className="h-12 w-12 shrink-0 rounded-lg object-cover"
+                          className="h-12 w-12 shrink-0 rounded object-cover"
                           loading="lazy"
                         />
                       ) : (
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-[#14532d]/10 text-[#14532d]">
-                          <BookOpen className="h-4 w-4" />
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded border border-[#e4e4e0] bg-[#f7f7f5] text-[#71717a]">
+                          <BookOpen className="h-4 w-4" strokeWidth={1.5} />
                         </div>
                       )}
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-1.5">
-                          <span className="truncate text-xs font-bold text-[#14532d]">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="truncate text-sm font-medium text-[#18181b]">
                             {art.title}
                           </span>
-                          <span className="shrink-0 rounded bg-[#14532d]/10 px-1.5 py-0.5 text-[9px] font-bold text-[#14532d]">
+                          <span className="shrink-0 text-xs text-[#71717a] tabular-nums">
                             {art.distanceKm} km · {art.lang.toUpperCase()}
                           </span>
                         </div>
                         {art.extract && (
-                          <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-[#4b584e]">
+                          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[#52525b]">
                             {art.extract}
                           </p>
                         )}
@@ -399,13 +382,12 @@ export const VillageCard: React.FC<VillageCardProps> = ({
                 </div>
               )}
 
-              {/* Nearby Geotagged Wikimedia Photos mini grid */}
               {nearbyData && nearbyData.photos.length > 0 ? (
                 <div>
-                  <p className="mb-1.5 text-[10px] font-semibold text-[#6b756d]">
+                  <p className="mb-2 text-xs text-[#71717a] tabular-nums">
                     Wikimedia Commons ({nearbyData.photos.length}) · {t.nearbyPhotosHint}
                   </p>
-                  <div className="grid grid-cols-3 gap-1.5">
+                  <div className="grid grid-cols-3 gap-2">
                     {nearbyData.photos.map((np) => {
                       const idxInGallery = galleryPhotos.findIndex((g) => g.url === np.thumbUrl);
                       return (
@@ -419,15 +401,15 @@ export const VillageCard: React.FC<VillageCardProps> = ({
                             }
                           }}
                           title={`${np.title} (${np.credit.author}, ${np.credit.license})`}
-                          className="group relative h-16 overflow-hidden rounded-lg border border-black/10 bg-[#e6ece7] text-left"
+                          className="relative h-16 overflow-hidden rounded border border-[#e4e4e0] bg-[#f0f0ec] text-left transition hover:border-[#165B3A]"
                         >
                           <img
                             src={np.thumbUrl}
                             alt={np.title}
                             loading="lazy"
-                            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                            className="h-full w-full object-cover"
                           />
-                          <span className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/80 to-transparent px-1.5 py-0.5 text-[9px] font-semibold text-white">
+                          <span className="absolute bottom-0 right-0 bg-[#18181b]/85 px-1.5 py-0.5 text-[10px] font-medium text-white tabular-nums">
                             {np.distanceKm} km
                           </span>
                         </button>
@@ -437,70 +419,56 @@ export const VillageCard: React.FC<VillageCardProps> = ({
                 </div>
               ) : (
                 (!nearbyData || nearbyData.articles.length === 0) && (
-                  <p className="py-1 text-[11px] leading-relaxed text-[#6b756d]">
-                    {t.publicMediaEmpty}
-                  </p>
+                  <p className="text-xs leading-relaxed text-[#71717a]">{t.publicMediaEmpty}</p>
                 )
               )}
             </div>
           )}
         </div>
 
-        {/* Community Stories & Photos */}
-        <div className="mt-4">
-          <div className="mb-2.5 flex items-center justify-between">
-            <h3 className="text-xs font-extrabold tracking-wide text-[#1c241e]">
+        {/* 4. Community Notes & Photos (Flat hairline-divided thread, no nested cards) */}
+        <div className="p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <h3 className="text-xs font-semibold text-[#52525b] tabular-nums">
               {t.communityPosts} ({village.posts.length})
             </h3>
           </div>
 
           {village.posts.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#14532d]/20 bg-white/60 px-4 py-5 text-center">
-              <p className="text-xs leading-relaxed text-[#5c685f]">{t.noPostsYet}</p>
-            </div>
+            <p className="py-2 text-xs leading-relaxed text-[#71717a]">{t.noPostsYet}</p>
           ) : (
-            <div className="space-y-2.5">
+            <div className="divide-y divide-[#e4e4e0] border-t border-[#e4e4e0]">
               {village.posts.map((post) => (
-                <article
-                  key={post.id}
-                  className="overflow-hidden rounded-2xl border border-[#14532d]/10 bg-white p-3.5 shadow-xs"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <div className="flex h-7 w-7 items-center justify-center rounded-full bg-[#14532d]/10 text-[#14532d]">
-                        <User className="h-3.5 w-3.5" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-[#1c241e]">
-                          {post.authorName}
-                        </div>
-                        <div className="flex items-center gap-1.5 text-[10px] text-[#6b756d]">
-                          <span className="rounded-full bg-[#eab308]/20 px-1.5 py-0.2 font-semibold text-[#92540c]">
-                            {t.relations[post.relation]}
-                          </span>
-                          <span>{post.createdAt}</span>
-                        </div>
+                <article key={post.id} className="py-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="text-sm font-medium text-[#18181b]">{post.authorName}</div>
+                      <div className="mt-0.5 flex items-center gap-2 text-xs text-[#71717a] tabular-nums">
+                        <span>{t.relations[post.relation]}</span>
+                        <span>·</span>
+                        <span>{post.createdAt}</span>
                       </div>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => onToggleLike(village.id, post.id)}
-                      className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold transition ${
+                      className={`flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium tabular-nums transition ${
                         post.likedByMe
-                          ? 'bg-[#fee2e2] text-[#dc2626]'
-                          : 'bg-[#f4f2ec] text-[#5c685f] hover:bg-[#fee2e2]/60 hover:text-[#dc2626]'
+                          ? 'border-[#fecaca] bg-[#fef2f2] text-[#b91c1c]'
+                          : 'border-[#e4e4e0] bg-white text-[#52525b] hover:border-[#d4d4d0] hover:text-[#18181b]'
                       }`}
                     >
                       <Heart
                         className={`h-3.5 w-3.5 ${post.likedByMe ? 'fill-current' : ''}`}
+                        strokeWidth={1.5}
                       />
                       <span>{post.likes}</span>
                     </button>
                   </div>
 
                   {post.photoUrl && (
-                    <div className="mt-2.5 overflow-hidden rounded-xl border border-black/5">
+                    <div className="mt-3 overflow-hidden rounded-md border border-[#e4e4e0]">
                       <img
                         src={post.photoUrl}
                         alt=""
@@ -509,17 +477,14 @@ export const VillageCard: React.FC<VillageCardProps> = ({
                     </div>
                   )}
 
-                  <p className="mt-2.5 whitespace-pre-wrap text-xs leading-relaxed text-[#2c362e]">
+                  <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[#27272a]">
                     {post.text}
                   </p>
 
                   {post.tags.length > 0 && (
-                    <div className="mt-2 flex flex-wrap gap-1">
+                    <div className="mt-2 flex flex-wrap gap-2">
                       {post.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="rounded-md bg-[#faf8f3] px-2 py-0.5 text-[10px] font-semibold text-[#14532d]/80"
-                        >
+                        <span key={tag} className="text-xs text-[#71717a]">
                           #{t.tags[tag]}
                         </span>
                       ))}
@@ -532,14 +497,14 @@ export const VillageCard: React.FC<VillageCardProps> = ({
         </div>
       </div>
 
-      {/* Sticky Bottom CTA: Add Info & Photo */}
-      <div className="shrink-0 border-t border-[#14532d]/10 bg-[#faf8f3] p-3.5">
+      {/* Sticky Primary CTA Footer (Solid single-accent button) */}
+      <div className="shrink-0 border-t border-[#e4e4e0] bg-white p-4">
         <button
           type="button"
           onClick={onOpenAddPost}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#14532d] to-[#1d6f45] px-4 py-3 text-sm font-bold text-white shadow-lg transition hover:brightness-110 active:scale-[0.99]"
+          className="flex w-full items-center justify-center gap-2 rounded-md bg-[#165B3A] px-4 py-3 text-sm font-medium text-white transition hover:bg-[#11472D]"
         >
-          <MessageSquarePlus className="h-4 w-4 text-[#fde68a]" />
+          <MessageSquarePlus className="h-4 w-4" strokeWidth={1.75} />
           <span>{t.addPostButton}</span>
         </button>
       </div>
