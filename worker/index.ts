@@ -10,8 +10,8 @@ const VALID_TAGS = new Set([
   'mountain',
 ]);
 
-const MAX_PHOTO_LENGTH = 520_000; // ~380 KB binary JPEG as base64 data URI
-const MAX_BODY_BYTES = 700_000;
+const MAX_PHOTO_LENGTH = 260_000; // ~190 KB binary max (client auto-compresses to <= 105 KB WebP/JPEG)
+const MAX_BODY_BYTES = 350_000;
 
 interface PostRow {
   id: string;

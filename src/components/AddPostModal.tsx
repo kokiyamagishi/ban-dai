@@ -3,6 +3,7 @@ import { Camera, Send, X } from 'lucide-react';
 import { LAOS_PRESET_PHOTOS } from '../data/presetPhotos';
 import { UI_TEXT } from '../i18n';
 import { AuthorRelation, Language, Village, VillagePost, VillageTag } from '../types';
+import { CompressedImageResult, compressVillagePhoto } from '../utils/imageCompress';
 
 interface AddPostModalProps {
   village: Village;
@@ -26,33 +27,6 @@ const ALL_TAGS: VillageTag[] = [
   'mountain',
 ];
 
-function compressImageToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Failed to read image'));
-    reader.onload = () => {
-      const img = new window.Image();
-      img.onload = () => {
-        const maxWidth = 800;
-        const scale = Math.min(1, maxWidth / img.width);
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          resolve(String(reader.result));
-          return;
-        }
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.72));
-      };
-      img.onerror = () => resolve(String(reader.result));
-      img.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
 export const AddPostModal: React.FC<AddPostModalProps> = ({
   village,
   language,
@@ -66,6 +40,7 @@ export const AddPostModal: React.FC<AddPostModalProps> = ({
   const [relation, setRelation] = useState<AuthorRelation>('native');
   const [text, setText] = useState('');
   const [photoUrl, setPhotoUrl] = useState<string | undefined>(undefined);
+  const [photoInfo, setPhotoInfo] = useState<Omit<CompressedImageResult, 'dataUrl'> | null>(null);
   const [selectedTags, setSelectedTags] = useState<VillageTag[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
@@ -79,8 +54,14 @@ export const AddPostModal: React.FC<AddPostModalProps> = ({
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const dataUrl = await compressImageToDataUrl(file);
-      setPhotoUrl(dataUrl);
+      const result = await compressVillagePhoto(file);
+      setPhotoUrl(result.dataUrl);
+      setPhotoInfo({
+        width: result.width,
+        height: result.height,
+        sizeKB: result.sizeKB,
+        format: result.format,
+      });
     } catch {
       // ignore read failure
     }
@@ -216,15 +197,28 @@ export const AddPostModal: React.FC<AddPostModalProps> = ({
               />
 
               {photoUrl ? (
-                <div className="relative overflow-hidden rounded-md border border-[#e4e4e0]">
-                  <img src={photoUrl} alt="Preview" className="max-h-44 w-full object-cover" />
-                  <button
-                    type="button"
-                    onClick={() => setPhotoUrl(undefined)}
-                    className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-md border border-[#e4e4e0] bg-white text-[#18181b] shadow-sm"
-                  >
-                    <X className="h-4 w-4" strokeWidth={1.75} />
-                  </button>
+                <div className="overflow-hidden rounded-md border border-[#e4e4e0] bg-[#f7f7f5]">
+                  <div className="relative">
+                    <img src={photoUrl} alt="Preview" className="max-h-44 w-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPhotoUrl(undefined);
+                        setPhotoInfo(null);
+                      }}
+                      className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-md border border-[#e4e4e0] bg-white text-[#18181b] shadow-sm"
+                    >
+                      <X className="h-4 w-4" strokeWidth={1.75} />
+                    </button>
+                  </div>
+                  {photoInfo && (
+                    <div className="flex items-center justify-between border-t border-[#e4e4e0] px-3 py-1.5 text-xs text-[#52525b] tabular-nums">
+                      <span>
+                        {photoInfo.width} × {photoInfo.height} px · {photoInfo.sizeKB} KB
+                      </span>
+                      <span>{photoInfo.format.toUpperCase()}</span>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <button
@@ -244,7 +238,10 @@ export const AddPostModal: React.FC<AddPostModalProps> = ({
                     <button
                       key={preset.id}
                       type="button"
-                      onClick={() => setPhotoUrl(preset.url)}
+                      onClick={() => {
+                        setPhotoUrl(preset.url);
+                        setPhotoInfo(null);
+                      }}
                       className={`relative overflow-hidden rounded border text-left transition ${
                         photoUrl === preset.url
                           ? 'border-[#165B3A] ring-2 ring-[#165B3A]/25'
