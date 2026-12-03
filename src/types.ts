@@ -75,6 +75,7 @@ export interface Village {
   publicGallery?: PublicGalleryPhoto[];
   featured?: boolean;
   isUserCreated?: boolean;
+  remotePostCount?: number;
   posts: VillagePost[];
 }
 

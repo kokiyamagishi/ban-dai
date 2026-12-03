@@ -137,8 +137,15 @@ export const LaosMap: React.FC<LaosMapProps> = ({
           nameLo: v.name.lo,
           nameEn: v.name.en,
           nameJa: v.name.ja,
-          highlighted: v.featured || v.heroCredit || v.posts.length > 0 || v.isUserCreated ? 1 : 0,
-          postCount: v.posts.length,
+          highlighted:
+            v.featured ||
+            v.heroCredit ||
+            v.posts.length > 0 ||
+            (v.remotePostCount ?? 0) > 0 ||
+            v.isUserCreated
+              ? 1
+              : 0,
+          postCount: Math.max(v.posts.length, v.remotePostCount ?? 0),
         },
       })),
     }),

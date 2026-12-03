@@ -22,6 +22,13 @@ import {
   saveUserOverlay,
 } from './data/loadLaosDataset';
 import { UI_TEXT } from './i18n';
+import {
+  createCloudPost,
+  createCloudVillage,
+  fetchCloudBootstrap,
+  fetchCloudVillagePosts,
+  toggleCloudLike,
+} from './services/cloudApi';
 import { getLddHomeUrl } from './services/laoDailyDigest';
 import { District, Language, Province, Village, VillagePost } from './types';
 
@@ -30,6 +37,7 @@ export const App: React.FC = () => {
   const [mapStyle, setMapStyle] = useState<MapStyleMode>('street');
 
   const [loading, setLoading] = useState(true);
+  const [cloudEnabled, setCloudEnabled] = useState(false);
   const [provinces, setProvinces] = useState<Province[]>([]);
   const [districts, setDistricts] = useState<District[]>([]);
   const [villages, setVillages] = useState<Village[]>([]);
@@ -90,12 +98,42 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
-    fetchLaosDataset()
-      .then((data) => {
+    Promise.all([fetchLaosDataset(), fetchCloudBootstrap()])
+      .then(([data, cloud]) => {
         if (cancelled) return;
         setProvinces(data.provinces);
         setDistricts(data.districts);
-        setVillages(data.villages);
+        setCloudEnabled(cloud.enabled);
+
+        let mergedVillages = data.villages;
+        if (cloud.enabled) {
+          const likedSet = new Set(cloud.likedPostIds);
+          const existingIds = new Set(data.villages.map((v) => v.id));
+          const cloudCustom = cloud.customVillages
+            .filter((cv) => !existingIds.has(cv.id))
+            .map((cv) => ({
+              ...cv,
+              remotePostCount: cloud.postCounts[cv.id] ?? 0,
+            }));
+
+          const updatedBase = data.villages.map((v) => ({
+            ...v,
+            remotePostCount: cloud.postCounts[v.id] ?? 0,
+            posts: v.posts.map((p) => {
+              const cloudLikes = cloud.likeCounts[p.id];
+              const likedByMe = likedSet.has(p.id);
+              return {
+                ...p,
+                likes: p.likes + (cloudLikes ?? 0),
+                likedByMe,
+              };
+            }),
+          }));
+
+          mergedVillages = [...cloudCustom, ...updatedBase];
+        }
+
+        setVillages(mergedVillages);
         setLoading(false);
 
         const params = new URLSearchParams(window.location.search);
@@ -109,20 +147,20 @@ export const App: React.FC = () => {
         const queryParam = params.get('q')?.trim().toLowerCase();
 
         if (villageParam) {
-          const found = data.villages.find((v) => v.id === villageParam);
+          const found = mergedVillages.find((v) => v.id === villageParam);
           if (found) {
             window.setTimeout(() => handleSelectVillage(found), 450);
           }
         } else if (queryParam) {
           const found =
-            data.villages.find(
+            mergedVillages.find(
               (v) =>
                 v.featured &&
                 (v.name.ja.toLowerCase().includes(queryParam) ||
                   v.name.en.toLowerCase().includes(queryParam) ||
                   v.name.lo.toLowerCase().includes(queryParam))
             ) ??
-            data.villages.find(
+            mergedVillages.find(
               (v) =>
                 v.name.ja.toLowerCase().includes(queryParam) ||
                 v.name.en.toLowerCase().includes(queryParam) ||
@@ -151,7 +189,31 @@ export const App: React.FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [handleSelectVillage]);
+  }, [handleSelectVillage, flyTo]);
+
+  // Load live shared D1 posts whenever a village card is opened
+  useEffect(() => {
+    if (!cloudEnabled || !selectedVillageId) return;
+    let cancelled = false;
+    fetchCloudVillagePosts(selectedVillageId).then((remotePosts) => {
+      if (cancelled || !remotePosts) return;
+      setVillages((prev) =>
+        prev.map((v) => {
+          if (v.id !== selectedVillageId) return v;
+          const remoteIds = new Set(remotePosts.map((p) => p.id));
+          const seedPosts = v.posts.filter((p) => !remoteIds.has(p.id) && !p.id.startsWith('post-'));
+          return {
+            ...v,
+            remotePostCount: remotePosts.length,
+            posts: [...remotePosts, ...seedPosts],
+          };
+        })
+      );
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [cloudEnabled, selectedVillageId]);
 
   const handleSelectProvince = (provinceId: string) => {
     setSelectedProvinceId(provinceId);
@@ -197,29 +259,47 @@ export const App: React.FC = () => {
     flyTo(LAOS_CENTER, LAOS_DEFAULT_ZOOM, 0, 1200);
   };
 
-  const handleAddPost = (
+  const handleAddPost = async (
     villageId: string,
     newPostData: Omit<VillagePost, 'id' | 'likes' | 'createdAt'>
   ) => {
-    const today = new Date().toISOString().slice(0, 10);
-    const createdPost: VillagePost = {
-      ...newPostData,
-      id: `post-${Date.now()}`,
-      likes: 1,
-      likedByMe: true,
-      createdAt: today,
-    };
+    let createdPost: VillagePost;
 
-    const overlay = loadUserOverlay();
-    overlay.postsByVillage[villageId] = [
-      createdPost,
-      ...(overlay.postsByVillage[villageId] ?? []),
-    ];
-    saveUserOverlay(overlay);
+    if (cloudEnabled) {
+      try {
+        createdPost = await createCloudPost(villageId, newPostData);
+      } catch (err) {
+        showToastMessage(
+          err instanceof Error ? err.message : '保存に失敗しました'
+        );
+        return;
+      }
+    } else {
+      const today = new Date().toISOString().slice(0, 10);
+      createdPost = {
+        ...newPostData,
+        id: `post-${Date.now()}`,
+        likes: 1,
+        likedByMe: true,
+        createdAt: today,
+      };
+      const overlay = loadUserOverlay();
+      overlay.postsByVillage[villageId] = [
+        createdPost,
+        ...(overlay.postsByVillage[villageId] ?? []),
+      ];
+      saveUserOverlay(overlay);
+    }
 
     setVillages((prev) =>
       prev.map((v) =>
-        v.id === villageId ? { ...v, posts: [createdPost, ...v.posts] } : v
+        v.id === villageId
+          ? {
+              ...v,
+              remotePostCount: (v.remotePostCount ?? 0) + 1,
+              posts: [createdPost, ...v.posts],
+            }
+          : v
       )
     );
     showToastMessage(
@@ -232,19 +312,7 @@ export const App: React.FC = () => {
   };
 
   const handleToggleLike = (villageId: string, postId: string) => {
-    const overlay = loadUserOverlay();
-    const isNowLiked = !overlay.likedPostIds[postId];
-    overlay.likedPostIds[postId] = isNowLiked;
-
-    if (overlay.postsByVillage[villageId]) {
-      overlay.postsByVillage[villageId] = overlay.postsByVillage[villageId].map((p) => {
-        if (p.id !== postId) return p;
-        const nextLiked = !p.likedByMe;
-        return { ...p, likedByMe: nextLiked, likes: Math.max(0, p.likes + (nextLiked ? 1 : -1)) };
-      });
-    }
-    saveUserOverlay(overlay);
-
+    // Optimistic UI update
     setVillages((prev) =>
       prev.map((v) => {
         if (v.id !== villageId) return v;
@@ -262,6 +330,26 @@ export const App: React.FC = () => {
         };
       })
     );
+
+    if (cloudEnabled) {
+      toggleCloudLike(postId).catch(() => {
+        // ignore transient network errors
+      });
+      return;
+    }
+
+    const overlay = loadUserOverlay();
+    const isNowLiked = !overlay.likedPostIds[postId];
+    overlay.likedPostIds[postId] = isNowLiked;
+
+    if (overlay.postsByVillage[villageId]) {
+      overlay.postsByVillage[villageId] = overlay.postsByVillage[villageId].map((p) => {
+        if (p.id !== postId) return p;
+        const nextLiked = !p.likedByMe;
+        return { ...p, likedByMe: nextLiked, likes: Math.max(0, p.likes + (nextLiked ? 1 : -1)) };
+      });
+    }
+    saveUserOverlay(overlay);
   };
 
   const handleShareVillage = async (village: Village) => {
@@ -288,22 +376,35 @@ export const App: React.FC = () => {
     setPickedCoords(coords);
   }, []);
 
-  const handleCreateVillage = (newVillage: Village) => {
-    const overlay = loadUserOverlay();
-    overlay.customVillages = [newVillage, ...overlay.customVillages];
-    saveUserOverlay(overlay);
+  const handleCreateVillage = async (newVillage: Village) => {
+    let savedVillage = newVillage;
 
-    setVillages((prev) => [newVillage, ...prev]);
+    if (cloudEnabled) {
+      try {
+        savedVillage = await createCloudVillage(newVillage);
+      } catch (err) {
+        showToastMessage(
+          err instanceof Error ? err.message : '村の登録に失敗しました'
+        );
+        return;
+      }
+    } else {
+      const overlay = loadUserOverlay();
+      overlay.customVillages = [newVillage, ...overlay.customVillages];
+      saveUserOverlay(overlay);
+    }
+
+    setVillages((prev) => [savedVillage, ...prev]);
     setPickMode(false);
     setShowAddVillageForm(false);
     setPickedCoords(null);
-    handleSelectVillage(newVillage);
+    handleSelectVillage(savedVillage);
     showToastMessage(
       language === 'lo'
-        ? `ເພີ່ມ ${newVillage.name.lo} ໃສ່ແຜນທີ່ແລ້ວ`
+        ? `ເພີ່ມ ${savedVillage.name.lo} ໃສ່ແຜນທີ່ແລ້ວ`
         : language === 'ja'
-          ? `「${newVillage.name.ja}」を地図に登録しました`
-          : `Added ${newVillage.name.en} to the map`
+          ? `「${savedVillage.name.ja}」を地図に登録しました`
+          : `Added ${savedVillage.name.en} to the map`
     );
   };
 

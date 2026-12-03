@@ -8,7 +8,10 @@ interface AddPostModalProps {
   village: Village;
   language: Language;
   onClose: () => void;
-  onSubmit: (villageId: string, post: Omit<VillagePost, 'id' | 'likes' | 'createdAt'>) => void;
+  onSubmit: (
+    villageId: string,
+    post: Omit<VillagePost, 'id' | 'likes' | 'createdAt'>
+  ) => Promise<void> | void;
 }
 
 const ALL_RELATIONS: AuthorRelation[] = ['native', 'resident', 'family', 'visitor'];
@@ -30,7 +33,7 @@ function compressImageToDataUrl(file: File): Promise<string> {
     reader.onload = () => {
       const img = new window.Image();
       img.onload = () => {
-        const maxWidth = 960;
+        const maxWidth = 800;
         const scale = Math.min(1, maxWidth / img.width);
         const canvas = document.createElement('canvas');
         canvas.width = Math.round(img.width * scale);
@@ -41,7 +44,7 @@ function compressImageToDataUrl(file: File): Promise<string> {
           return;
         }
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL('image/jpeg', 0.8));
+        resolve(canvas.toDataURL('image/jpeg', 0.72));
       };
       img.onerror = () => resolve(String(reader.result));
       img.src = String(reader.result);
@@ -64,6 +67,7 @@ export const AddPostModal: React.FC<AddPostModalProps> = ({
   const [text, setText] = useState('');
   const [photoUrl, setPhotoUrl] = useState<string | undefined>(undefined);
   const [selectedTags, setSelectedTags] = useState<VillageTag[]>([]);
+  const [submitting, setSubmitting] = useState(false);
 
   const toggleTag = (tag: VillageTag) => {
     setSelectedTags((prev) =>
@@ -82,19 +86,24 @@ export const AddPostModal: React.FC<AddPostModalProps> = ({
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!text.trim()) return;
-    onSubmit(village.id, {
-      authorName:
-        authorName.trim() ||
-        (language === 'lo' ? 'ຜູ້ໃຫ້ຂໍ້ມູນ' : language === 'ja' ? '匿名' : 'Anonymous'),
-      relation,
-      text: text.trim(),
-      photoUrl,
-      tags: selectedTags,
-    });
-    onClose();
+    if (!text.trim() || submitting) return;
+    setSubmitting(true);
+    try {
+      await onSubmit(village.id, {
+        authorName:
+          authorName.trim() ||
+          (language === 'lo' ? 'ຜູ້ໃຫ້ຂໍ້ມູນ' : language === 'ja' ? '匿名' : 'Anonymous'),
+        relation,
+        text: text.trim(),
+        photoUrl,
+        tags: selectedTags,
+      });
+      onClose();
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -267,7 +276,7 @@ export const AddPostModal: React.FC<AddPostModalProps> = ({
             </button>
             <button
               type="submit"
-              disabled={!text.trim()}
+              disabled={!text.trim() || submitting}
               className="flex items-center gap-2 rounded-md bg-[#165B3A] px-4 py-2 text-xs font-medium text-white transition hover:bg-[#11472D] disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Send className="h-3.5 w-3.5" strokeWidth={1.75} />
