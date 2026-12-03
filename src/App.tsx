@@ -1,5 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Layers, Loader2, Map as MapIcon, MapPin, Plus, X } from 'lucide-react';
+import {
+  Check,
+  ExternalLink,
+  Layers,
+  Loader2,
+  Map as MapIcon,
+  MapPin,
+  Plus,
+  X,
+} from 'lucide-react';
 import { AddPostModal } from './components/AddPostModal';
 import { AddVillageModal } from './components/AddVillageModal';
 import { CameraTarget, LaosMap, MapStyleMode } from './components/LaosMap';
@@ -13,6 +22,7 @@ import {
   saveUserOverlay,
 } from './data/loadLaosDataset';
 import { UI_TEXT } from './i18n';
+import { getLddHomeUrl } from './services/laoDailyDigest';
 import { District, Language, Province, Village, VillagePost } from './types';
 
 export const App: React.FC = () => {
@@ -36,6 +46,11 @@ export const App: React.FC = () => {
 
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  const isEmbedMode = useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('embed') === '1';
+  }, []);
 
   const t = UI_TEXT[language];
 
@@ -84,11 +99,47 @@ export const App: React.FC = () => {
         setLoading(false);
 
         const params = new URLSearchParams(window.location.search);
+        const langParam = params.get('lang');
+        if (langParam === 'lo' || langParam === 'en' || langParam === 'ja') {
+          setLanguage(langParam);
+        }
+
         const villageParam = params.get('village');
+        const provinceParam = params.get('province');
+        const queryParam = params.get('q')?.trim().toLowerCase();
+
         if (villageParam) {
           const found = data.villages.find((v) => v.id === villageParam);
           if (found) {
             window.setTimeout(() => handleSelectVillage(found), 450);
+          }
+        } else if (queryParam) {
+          const found =
+            data.villages.find(
+              (v) =>
+                v.featured &&
+                (v.name.ja.toLowerCase().includes(queryParam) ||
+                  v.name.en.toLowerCase().includes(queryParam) ||
+                  v.name.lo.toLowerCase().includes(queryParam))
+            ) ??
+            data.villages.find(
+              (v) =>
+                v.name.ja.toLowerCase().includes(queryParam) ||
+                v.name.en.toLowerCase().includes(queryParam) ||
+                v.name.lo.toLowerCase().includes(queryParam)
+            );
+          if (found) {
+            window.setTimeout(() => handleSelectVillage(found), 450);
+          }
+        } else if (provinceParam) {
+          const prov = data.provinces.find(
+            (p) =>
+              p.id === provinceParam ||
+              p.name.en.toLowerCase().replace(/\s+/g, '-') === provinceParam.toLowerCase()
+          );
+          if (prov) {
+            setSelectedProvinceId(prov.id);
+            window.setTimeout(() => flyTo(prov.center, prov.zoom, 0, 1200), 450);
           }
         }
       })
@@ -279,7 +330,8 @@ export const App: React.FC = () => {
 
   return (
     <div lang={language} className="flex h-dvh w-screen flex-col overflow-hidden bg-[#f7f7f5] text-[#18181b]">
-      {/* Solid Editorial Top Bar (No blur, 1px hairline border) */}
+      {/* Solid Editorial Top Bar (Hidden in ?embed=1 mode for Lao Daily Digest iframes) */}
+      {!isEmbedMode && (
       <header className="z-30 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-[#e4e4e0] bg-white px-4">
         <div className="flex min-w-0 items-center gap-4">
           <button
@@ -297,7 +349,7 @@ export const App: React.FC = () => {
           </button>
 
           {!loading && (
-            <div className="hidden items-center gap-2 border-l border-[#e4e4e0] pl-4 text-xs text-[#52525b] tabular-nums md:flex">
+            <div className="hidden items-center gap-2 border-l border-[#e4e4e0] pl-4 text-xs text-[#52525b] tabular-nums xl:flex">
               <span>{t.appSubtitle}</span>
               <span className="text-[#d4d4d0]">/</span>
               <span>
@@ -313,6 +365,17 @@ export const App: React.FC = () => {
 
         {/* Right Utility Controls */}
         <div className="flex shrink-0 items-center gap-2">
+          {/* Back-link to Lao Daily Digest main portal */}
+          <a
+            href={getLddHomeUrl(language)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden items-center gap-1 rounded-md border border-[#e4e4e0] bg-[#f7f7f5] px-3 py-1.5 text-xs font-medium text-[#18181b] transition hover:border-[#165B3A] hover:text-[#165B3A] md:flex"
+          >
+            <span>Lao Daily Digest</span>
+            <ExternalLink className="h-3 w-3 text-[#71717a]" strokeWidth={1.5} />
+          </a>
+
           {/* Map Style Segmented Control */}
           <div className="flex items-center rounded-md border border-[#e4e4e0] bg-[#f7f7f5] p-1">
             <button
@@ -376,9 +439,26 @@ export const App: React.FC = () => {
           </button>
         </div>
       </header>
+      )}
 
       {/* Map Workspace */}
       <div className="relative flex-1 overflow-hidden">
+        {isEmbedMode && (
+          <a
+            href={
+              selectedVillage
+                ? `https://bandai.laodailydigest.com/?village=${selectedVillage.id}`
+                : 'https://bandai.laodailydigest.com/'
+            }
+            target="_blank"
+            rel="noopener noreferrer"
+            className="absolute left-4 top-4 z-30 flex items-center gap-2 rounded-md border border-[#e4e4e0] bg-white px-3 py-2 text-xs font-medium text-[#18181b] shadow-sm transition hover:border-[#165B3A] hover:text-[#165B3A]"
+          >
+            <MapPin className="h-3.5 w-3.5 text-[#165B3A]" strokeWidth={1.75} />
+            <span>{t.openFullBanDai}</span>
+            <ExternalLink className="h-3 w-3 text-[#71717a]" strokeWidth={1.5} />
+          </a>
+        )}
         <LaosMap
           villages={villages}
           selectedVillageId={selectedVillageId}
@@ -437,7 +517,7 @@ export const App: React.FC = () => {
         )}
 
         {/* Left Search & Administrative Filter Panel */}
-        {!pickMode && !loading && (
+        {!pickMode && !loading && !isEmbedMode && (
           <div className="pointer-events-none absolute left-4 right-4 top-4 z-20 sm:right-auto">
             <SearchPanel
               language={language}
@@ -458,7 +538,7 @@ export const App: React.FC = () => {
 
         {/* Right Editorial Village Profile Sheet */}
         {selectedVillage && !pickMode && (
-          <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-25 flex justify-center lg:bottom-4 lg:left-auto lg:right-4 lg:top-4 lg:items-start">
+          <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-30 flex justify-center lg:bottom-4 lg:left-auto lg:right-4 lg:top-4 lg:items-start">
             <VillageCard
               key={selectedVillage.id}
               village={selectedVillage}

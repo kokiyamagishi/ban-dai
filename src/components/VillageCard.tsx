@@ -7,10 +7,16 @@ import {
   Heart,
   Loader2,
   MessageSquarePlus,
+  Newspaper,
   Share2,
   X,
 } from 'lucide-react';
 import { UI_TEXT } from '../i18n';
+import {
+  getLddRelatedContent,
+  LddRelatedContent,
+  withUtm,
+} from '../services/laoDailyDigest';
 import {
   fetchNearbyPublicData,
   NearbyPublicData,
@@ -54,6 +60,7 @@ export const VillageCard: React.FC<VillageCardProps> = ({
 
   const [nearbyLoading, setNearbyLoading] = useState(false);
   const [nearbyData, setNearbyData] = useState<NearbyPublicData | null>(null);
+  const [lddContent, setLddContent] = useState<LddRelatedContent | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -75,8 +82,18 @@ export const VillageCard: React.FC<VillageCardProps> = ({
         }
       });
 
+    getLddRelatedContent(village, province, district)
+      .then((res) => {
+        if (!controller.signal.aborted) {
+          setLddContent(res);
+        }
+      })
+      .catch(() => {
+        // ignore feed errors
+      });
+
     return () => controller.abort();
-  }, [village.id, village.coordinates, language]);
+  }, [village, province, district, language]);
 
   const galleryPhotos = useMemo<GalleryItem[]>(() => {
     const seen = new Set<string>();
@@ -326,7 +343,73 @@ export const VillageCard: React.FC<VillageCardProps> = ({
           )}
         </div>
 
-        {/* 3. Nearby Public Photos & Wikipedia Articles (Flat hairline-divided section) */}
+        {/* 3. Lao Daily Digest Related Articles & Practical Guides */}
+        {lddContent && (lddContent.articles.length > 0 || lddContent.guides.length > 0) && (
+          <div className="border-b border-[#e4e4e0] p-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h3 className="flex items-center gap-1.5 text-xs font-semibold text-[#52525b]">
+                <Newspaper className="h-3.5 w-3.5 text-[#165B3A]" strokeWidth={1.5} />
+                <span>{t.lddSectionTitle}</span>
+              </h3>
+              <a
+                href={withUtm(lddContent.areaTagUrl)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-[#165B3A] hover:underline"
+              >
+                <span>{t.lddMoreAreaNews}</span>
+                <ExternalLink className="h-3 w-3" strokeWidth={1.5} />
+              </a>
+            </div>
+
+            {lddContent.articles.length > 0 && (
+              <div className="divide-y divide-[#e4e4e0] border-t border-[#e4e4e0]">
+                {lddContent.articles.map((art) => (
+                  <a
+                    key={art.url}
+                    href={withUtm(art.url)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block py-2 transition hover:bg-[#f7f7f5]"
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-xs font-medium leading-relaxed text-[#18181b] hover:text-[#165B3A]">
+                        {art.title}
+                      </span>
+                      {art.date && (
+                        <span className="shrink-0 text-[11px] text-[#71717a] tabular-nums">
+                          {art.date}
+                        </span>
+                      )}
+                    </div>
+                  </a>
+                ))}
+              </div>
+            )}
+
+            {lddContent.guides.length > 0 && (
+              <div className="mt-3 border-t border-[#e4e4e0] pt-3">
+                <p className="mb-2 text-xs text-[#71717a]">{t.lddGuidesLabel}</p>
+                <div className="flex flex-col gap-2">
+                  {lddContent.guides.map((guide) => (
+                    <a
+                      key={guide.url}
+                      href={withUtm(guide.url)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between gap-2 rounded-md border border-[#e4e4e0] bg-[#f7f7f5] px-3 py-2 text-xs font-medium text-[#18181b] transition hover:border-[#165B3A] hover:text-[#165B3A]"
+                    >
+                      <span className="truncate">{guide.title[language]}</span>
+                      <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#71717a]" strokeWidth={1.5} />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 4. Nearby Public Photos & Wikipedia Articles (Flat hairline-divided section) */}
         <div className="border-b border-[#e4e4e0] p-4">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-xs font-semibold text-[#52525b]">{t.publicMediaTitle}</h3>

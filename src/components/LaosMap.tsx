@@ -436,7 +436,7 @@ export const LaosMap: React.FC<LaosMapProps> = ({
 
     const el = document.createElement('div');
     el.className = 'pointer-events-none flex flex-col items-center';
-    el.style.zIndex = '30';
+    el.style.zIndex = '10';
     const displayName = village.name[language];
 
     el.innerHTML = `

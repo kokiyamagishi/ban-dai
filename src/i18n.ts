@@ -72,6 +72,10 @@ export const UI_TEXT: Record<
     readOnWikipedia: string;
     photoCreditPrefix: string;
     nearbyPhotosHint: string;
+    lddSectionTitle: string;
+    lddMoreAreaNews: string;
+    lddGuidesLabel: string;
+    openFullBanDai: string;
   }
 > = {
   ja: {
@@ -158,6 +162,10 @@ export const UI_TEXT: Record<
     readOnWikipedia: 'Wikipedia',
     photoCreditPrefix: '撮影',
     nearbyPhotosHint: '選択すると上部に表示',
+    lddSectionTitle: 'Lao Daily Digest 関連記事',
+    lddMoreAreaNews: 'エリア一覧',
+    lddGuidesLabel: '関連実用ガイド',
+    openFullBanDai: 'Ban Dai? で大きく開く',
   },
   lo: {
     appSubtitle: 'ຖານຂໍ້ມູນບ້ານທົ່ວປະເທດລາວ',
@@ -243,6 +251,10 @@ export const UI_TEXT: Record<
     readOnWikipedia: 'Wikipedia',
     photoCreditPrefix: 'ຮູບ',
     nearbyPhotosHint: 'ກົດເພື່ອສະແດງດ້ານເທິງ',
+    lddSectionTitle: 'ຂ່າວ ແລະ ຄູ່ມືຈາກ Lao Daily Digest',
+    lddMoreAreaNews: 'ອ່ານບົດຄວາມເພີ່ມເຕີມ',
+    lddGuidesLabel: 'ຄູ່ມືທີ່ກ່ຽວຂ້ອງ',
+    openFullBanDai: 'ເປີດໃນ Ban Dai?',
   },
   en: {
     appSubtitle: 'Laos Village Archive',
@@ -328,5 +340,9 @@ export const UI_TEXT: Record<
     readOnWikipedia: 'Wikipedia',
     photoCreditPrefix: 'Photo',
     nearbyPhotosHint: 'Select to view above',
+    lddSectionTitle: 'Lao Daily Digest Articles & Guides',
+    lddMoreAreaNews: 'More area coverage',
+    lddGuidesLabel: 'Related Guides',
+    openFullBanDai: 'Open full Ban Dai? map',
   },
 };
